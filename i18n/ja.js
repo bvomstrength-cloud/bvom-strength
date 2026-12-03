@@ -8,7 +8,8 @@ globalThis.BVOM_LOCALES.ja = {
   shell:{workout:'ワークアウト',warmup:'ウォームアップ',history:'履歴',info:'情報',settings:'設定',calculator:'計算機',cancel:'キャンセル',finish:'終了',dings:'タイマー 3 · 5 · 10'},
   calculator:{
     title:'筋力バランス計算機',description:'スクワットの重量を基に、各種目の使用重量の目安を計算します。',
-    male:'男性',female:'女性',unsure:'わからない — 重量の計算はおまかせ',squat:'スクワットの使用重量',press:'プレス',
+    male:'男性',female:'女性',unsure:'わからない — 重量の計算はおまかせ',custom:'カスタム',squat:'スクワットの使用重量',press:'プレス',
+    ratio:'{lift}の比率（%）',resetRatios:'比率をリセット',invalidRatio:'0より大きい有効な割合を入力してください。',
     invalid:'0より大きい有効な重量を入力してください。',
     guidance:'筋力バランスの目安です。トレーニングプログラムや使用重量は変更されません。'
   },
