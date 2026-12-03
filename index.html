@@ -291,7 +291,7 @@ html body :is(.bvomModal,.beeCoach,#authgate,#bvomUpdateBanner,.bvomSettings) bu
 html body :is(.bvomModal,.beeCoach,#authgate,#bvomUpdateBanner,.bvomSettings,.bvomBb2Options) :is(input,select,textarea):disabled{
  opacity:1;background:var(--bg);color:var(--control-muted);border-style:dashed
 }
-html body :is(.bvomModal,.beeCoach,#authgate,#bvomUpdateBanner,.bvomSettings,.bvomBb2Options,#info,#setup) :is(button,input,select,textarea,summary,a):focus-visible,
+html body :is(.bvomModal,.beeCoach,#authgate,#bvomUpdateBanner,.bvomSettings,.bvomBb2Options,#info,#setup,#calculator) :is(button,input,select,textarea,summary,a):focus-visible,
 .bvomOptionalOrder button:focus-visible,.tab:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
 html body :is(.bvomModal,.beeCoach) :is(input[type=checkbox],input[type=radio]){accent-color:var(--accent)}
 html body .bvomModal .bvomBbValidationNotice,html body .bvomFormError,html body :is(#authgate,.bvomSettings) .bvomAccountError{
@@ -344,8 +344,12 @@ html body :is(.bvomModal,.beeCoach,#setup) [aria-invalid=true]{border-color:var(
 @media(max-width:360px){.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}
 #calculator h1{font-size:22px;margin:0 0 6px}
 #calculator p{line-height:1.5}
-#calculator label{font-weight:700}
-#calculator select,#calculator input{min-height:44px}
+#calculator label,.bvomCalculatorProfiles legend{font-weight:700}
+#calculator input,.bvomCalculatorProfiles .choice{min-height:44px}
+.bvomCalculatorProfiles{min-width:0;margin:0;padding:0;border:0}
+.bvomCalculatorProfiles legend{margin:0 0 8px;padding:0}
+.bvomCalculatorProfileChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bvomCalculatorProfileChoices .choice:last-child{grid-column:1/-1}
 .bvomCalculatorResults{margin:0}
 .bvomCalculatorResults>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0}
 .bvomCalculatorResults>div+div{border-top:1px solid var(--line)}
@@ -5203,7 +5207,7 @@ function renderCalculator(){
  const inputValue=panel.dataset.unit===unit?panel.querySelector('#calculatorSquat')?.value:'';
  const defaultProfile=state.profile==='female'?'female':
   state.profile==='male'&&state.profileLabel!=='No idea'?'male':'unsure';
- const profileValue=panel.querySelector('#calculatorProfile')?.value||defaultProfile;
+ let profileValue=panel.querySelector('[data-calculator-profile][aria-pressed="true"]')?.dataset.calculatorProfile||defaultProfile;
  const lifts=[
   ['Squat',bvomT('lifts.Squat')],
   ['Bench Press',bvomT('lifts.Bench Press')],
@@ -5215,12 +5219,12 @@ function renderCalculator(){
  panel.innerHTML=`<div class="card">
   <h1 id="calculatorTitle">${bvomT('calculator.title')}</h1>
   <p>${bvomT('calculator.description')}</p>
-  <label for="calculatorProfile">${bvomT('setup.ratioProfile')}</label>
-  <select id="calculatorProfile">
-   <option value="male">${bvomT('calculator.male')}</option>
-   <option value="female">${bvomT('calculator.female')}</option>
-   <option value="unsure">${bvomT('calculator.unsure')}</option>
-  </select>
+  <fieldset class="bvomCalculatorProfiles">
+   <legend>${bvomT('setup.ratioProfile')}</legend>
+   <div class="bvomCalculatorProfileChoices">
+    ${['male','female','unsure'].map(profile=>`<button type="button" class="choice${profile===profileValue?' on':''}" data-calculator-profile="${profile}" aria-pressed="${profile===profileValue}">${bvomT('calculator.'+profile)}</button>`).join('')}
+   </div>
+  </fieldset>
   <label for="calculatorSquat">${bvomT('calculator.squat')} (${unit})</label>
   <input id="calculatorSquat" type="number" inputmode="decimal" step="any" min="0" aria-describedby="calculatorError">
   <div id="calculatorError" class="small bvomCalculatorError" role="status"></div>
@@ -5229,15 +5233,15 @@ function renderCalculator(){
   ${lifts.map(([,label])=>`<div><dt>${label}</dt><dd>—</dd></div>`).join('')}
  </dl></div>
  <p class="small">${bvomT('calculator.guidance')}</p>`;
- const input=panel.querySelector('#calculatorSquat'),profile=panel.querySelector('#calculatorProfile');
+ const input=panel.querySelector('#calculatorSquat'),profileButtons=panel.querySelectorAll('[data-calculator-profile]');
  const error=panel.querySelector('#calculatorError'),results=panel.querySelectorAll('.bvomCalculatorResults dd');
- input.value=inputValue||'';profile.value=profileValue;
+ input.value=inputValue||'';
  function update(){
   const squat=input.valueAsNumber;
   const empty=!input.value&&!input.validity.badInput;
   let weights;
   if(squat>0&&Number.isFinite(squat)){
-   weights=bvomGuidedStrengthWeights(squat,profile.value==='female'?'female':'male',state);
+   weights=bvomGuidedStrengthWeights(squat,profileValue==='female'?'female':'male',state);
    // Guided setup proposes Bench's rounded load for Row, then rounds Row at confirmation.
    weights['Prone Row']=roundFor('Prone Row',weights['Prone Row'],state);
    if(!Object.values(weights).every(Number.isFinite))weights=undefined;
@@ -5251,7 +5255,15 @@ function renderCalculator(){
   });
  }
  input.addEventListener('input',update);
- profile.addEventListener('change',update);
+ profileButtons.forEach(button=>button.addEventListener('click',()=>{
+  profileValue=button.dataset.calculatorProfile;
+  profileButtons.forEach(choice=>{
+   const selected=choice===button;
+   choice.classList.toggle('on',selected);
+   choice.setAttribute('aria-pressed',String(selected));
+  });
+  update();
+ }));
  update();
 }
 

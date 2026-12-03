@@ -8,10 +8,16 @@ const labels = {
   en: ['Squat', 'Bench Press', 'Row', 'Deadlift', 'Press'],
   ja: ['スクワット', 'ベンチプレス', 'ロウ', 'デッドリフト', 'プレス']
 };
+const profileLabels = {
+  en: ['Male', 'Female', 'Not sure — just give me the weights'],
+  ja: ['男性', '女性', 'わからない — 重量の計算はおまかせ']
+};
 const empty = Array(5).fill('—');
 const tab = (page, name) => page.locator(`.tab[data-tab="${name}"]`).click();
 const input = page => page.locator('#calculatorSquat');
-const profile = page => page.locator('#calculatorProfile');
+const profile = (page, choice) => page.locator(`#calculator [data-calculator-profile="${choice}"]`);
+const selectedProfile = page => page.locator('#calculator [data-calculator-profile][aria-pressed="true"]')
+  .getAttribute('data-calculator-profile');
 const results = page => page.locator('#calculator dd').allTextContents();
 const snapshot = page => page.evaluate(() => ({
   memory: JSON.stringify(state),
@@ -20,12 +26,13 @@ const snapshot = page => page.evaluate(() => ({
 
 async function checkWeights(page, fixture) {
   await tab(page, 'calculator');
-  assert.equal(await profile(page).inputValue(), 'female');
+  assert.equal(await selectedProfile(page), 'female');
   assert.deepEqual(await results(page), empty);
   await input(page).fill(String(fixture.squat));
 
   for (const choice of ['female', 'male', 'unsure']) {
-    await profile(page).selectOption(choice);
+    await profile(page, choice).click();
+    assert.equal(await selectedProfile(page), choice);
     const activeProfile = choice === 'unsure' ? 'male' : choice;
     const expected = fixture[activeProfile].map(weight => weight + ' ' + fixture.unit);
     assert.deepEqual(await results(page), expected);
@@ -105,13 +112,14 @@ async function checkWeights(page, fixture) {
       assert.equal(await page.locator('#calculatorTitle').textContent(), 'Strength Calculator');
       assert.deepEqual(await page.locator('#calculator dt').allTextContents(), labels.en);
       assert.equal(await page.locator('#calculator input').count(), 1);
-      if (mode !== 'bb2') assert.equal(await profile(page).inputValue(), ['free', 'fourday'].includes(mode) ? 'unsure' : 'male');
+      if (mode !== 'bb2') assert.equal(await selectedProfile(page), ['free', 'fourday'].includes(mode) ? 'unsure' : 'male');
       await input(page).fill('100');
-      await profile(page).selectOption('female');
+      await profile(page, 'female').click();
       await tab(page, 'workout');
       assert.equal(await page.locator('#calculator').isVisible(), false);
       await tab(page, 'calculator');
       assert.equal(await input(page).inputValue(), '100');
+      assert.equal(await selectedProfile(page), 'female');
       assert.deepEqual(await snapshot(page), before, mode + ' state and persistence');
       await context.close();
     }
@@ -135,6 +143,27 @@ async function checkWeights(page, fixture) {
           assert.equal(await page.locator('html').getAttribute('lang'), lang);
           assert.equal(await page.locator('html').getAttribute('data-bvom-theme'), theme);
           assert.deepEqual(await page.locator('#calculator dt').allTextContents(), labels[lang]);
+          const buttons = page.locator('#calculator [data-calculator-profile]');
+          assert.deepEqual((await buttons.allTextContents()).map(label => label.trim()), profileLabels[lang]);
+          await profile(page, 'unsure').tap();
+          await profile(page, 'female').press('Space');
+          assert.equal(await selectedProfile(page), 'female');
+          const [male, female, unsure] = await buttons.evaluateAll(choices => choices.map(button => {
+            const { x, y, width, height } = button.getBoundingClientRect();
+            return {
+              x, y, width, height, background: getComputedStyle(button).backgroundColor,
+              active: button.classList.contains('on'), scrollWidth: button.scrollWidth, clientWidth: button.clientWidth
+            };
+          }));
+          assert.equal(male.y, female.y);
+          assert.ok(male.x < female.x && unsure.y >= female.y + female.height);
+          assert.equal(unsure.x, male.x);
+          assert.ok(Math.abs(unsure.x + unsure.width - female.x - female.width) < 1);
+          assert.deepEqual([male.active, female.active, unsure.active], [false, true, false]);
+          assert.equal(male.background, unsure.background);
+          assert.notEqual(female.background, male.background);
+          assert.ok([male, female, unsure].every(button => button.height >= 44 && button.width >= 44 &&
+            button.scrollWidth <= button.clientWidth));
           assert.deepEqual(await page.locator('.tab').evaluateAll(tabs => tabs.map(tab => {
             const rect = tab.getBoundingClientRect();
             return rect.width >= 44 && rect.height >= 44 && rect.left >= 0 && rect.right <= innerWidth && tab.scrollWidth <= tab.clientWidth;
@@ -154,7 +183,7 @@ async function checkWeights(page, fixture) {
     });
     assert.equal(await page.locator('.tab[aria-current="true"]').getAttribute('data-tab'), 'calculator');
     assert.equal(await page.locator('#calculator').isVisible(), true);
-    console.log('PASS offline service-worker reload, swipe, 32 mobile viewport/theme/locale combinations');
+    console.log('PASS offline service-worker reload, swipe, and selected/unselected profile buttons in 32 mobile viewport/theme/locale combinations');
   } finally {
     await server.close();
   }
