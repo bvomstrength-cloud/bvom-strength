@@ -8,7 +8,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="BVOM">
 <meta name="twitter:description" content="Best Version Of Myself — strength training and progression.">
-<title>BVOM Strength v3.2.1</title><link rel="manifest" href="manifest.json">
+<title>BVOM Strength v3.2.2</title><link rel="manifest" href="manifest.json">
 <style>
 :root{--bg:#f4f4f4;--card:#fff;--ink:#111;--muted:#737373;--accent:#d91e18;--line:#ddd;--accent-ink:#fff;--control-scheme:light;--danger:#a51b25}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
@@ -340,6 +340,17 @@ html body :is(.bvomModal,.beeCoach,#setup) [aria-invalid=true]{border-color:var(
 #setup .setupProgramPicker .choice{min-height:44px}
 #setup .setupPosition{scroll-margin-top:12px}
 .tab{border:0;background:transparent;color:var(--ink);min-height:44px;min-width:0;overflow-wrap:anywhere;cursor:pointer}
+@media(max-width:520px){.tab{flex:1 1 auto;min-width:44px;font-size:11px}}
+@media(max-width:360px){.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}
+#calculator h1{font-size:22px;margin:0 0 6px}
+#calculator p{line-height:1.5}
+#calculator label{font-weight:700}
+#calculator select,#calculator input{min-height:44px}
+.bvomCalculatorResults{margin:0}
+.bvomCalculatorResults>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0}
+.bvomCalculatorResults>div+div{border-top:1px solid var(--line)}
+.bvomCalculatorResults dd{margin:0;font-weight:850;text-align:end;overflow-wrap:anywhere}
+.bvomCalculatorError{color:var(--danger)}
 .modalActions{flex-wrap:wrap;gap:8px}
 .modalActions button{min-width:min(96px,100%);max-width:100%;white-space:normal}
 .accBuilder{text-align:start}
@@ -361,16 +372,17 @@ html body .bvomGppMetrics .toggle{min-height:44px;margin:0}
 <div id="authgate" class="setup hidden"></div>
 <div id="setup" class="setup hidden"></div>
 <div id="app" class="hidden">
-<header><div class="brand">BVOM</div><div class="sub">BEST VERSION OF MYSELF · v3.2.1</div></header>
-<div class="tabs"><button type="button" class="tab on" data-tab="workout">WORKOUT</button><button type="button" class="tab" data-tab="warmup">WARM-UP</button><button type="button" class="tab" data-tab="history">HISTORY</button><button type="button" class="tab" data-tab="info">INFO</button><button type="button" class="tab" data-tab="settings">SETTINGS</button></div>
-<main><section id="workout"></section><section id="warmup" class="hidden"></section><section id="history" class="hidden"></section><section id="info" class="hidden"></section><section id="settings" class="hidden"></section></main>
+<header><div class="brand">BVOM</div><div class="sub">BEST VERSION OF MYSELF · v3.2.2</div></header>
+<div class="tabs"><button type="button" class="tab on" data-tab="workout" aria-current="true">WORKOUT</button><button type="button" class="tab" data-tab="warmup">WARM-UP</button><button type="button" class="tab" data-tab="history">HISTORY</button><button type="button" class="tab" data-tab="info">INFO</button><button type="button" class="tab" data-tab="settings">SETTINGS</button><button type="button" class="tab" data-tab="calculator">CALCULATOR</button></div>
+<main><section id="workout"></section><section id="warmup" class="hidden"></section><section id="history" class="hidden"></section><section id="info" class="hidden"></section><section id="settings" class="hidden"></section><section id="calculator" class="hidden" aria-labelledby="calculatorTitle"></section></main>
 <div class="timer idle" id="timerbar"><div class="timerin"><div><div class="clock" id="clock">0:00</div><div class="marks">DINGS 3 · 5 · 10</div></div><button class="cancel" onclick="if(bvomWorkoutActionAllowed())cancelTimer()">CANCEL</button><button class="finish" onclick="finishWorkout()">FINISH</button></div></div>
 </div>
-<script src="./i18n/en.js?v=56f5649428fe"></script>
-<script src="./i18n/ja.js?v=667a83e9ed8c"></script>
+<script src="./i18n/en.js?v=5b7e46e4437e"></script>
+<script src="./i18n/ja.js?v=23596233caaa"></script>
 <script src="./vendor/supabase-js-2.117.3.js"></script>
 <script>
-const BVOM_BUILD='3.2.1';
+const BVOM_BUILD='3.2.2';
+const BVOM_TABS=['workout','warmup','history','info','settings','calculator'];
 const BVOM_RDL='Romanian Deadlift';
 const programs={A:[["Squat",3,5],["Bench Press",3,5],["Prone Row",3,5]],B:[[BVOM_RDL,3,8],["Deadlift",1,5],["Overhead Press",5,5]]};
 function bvomStrengthLiftNames(mode=state.programMode){
@@ -863,8 +875,23 @@ function roundWork(x){let q=minInc();return Math.max(q,Math.round(x/q)*q)}
 function ensurePlateModes(){state.plateMode=state.plateMode||{};const defs={Squat:'standard','Bench Press':'standard','Prone Row':'standard','Supine Row':'standard','Overhead Press':'standard',Deadlift:'standard'};for(const [n,v] of Object.entries(defs))if(!state.plateMode[n])state.plateMode[n]=v;for(const a of state.accessoryList||[])if(!a.plateMode)a.plateMode='standard';}
 function microAvailable(){return (state.enabledMicro||[]).some(x=>Number(x)>0)}
 function liftUsesMicro(n){ensurePlateModes();return state.plateMode[n]==='micro'&&microAvailable()}
-function loadIncrementFor(n){let a=(state.enabledStandard||[]).filter(x=>x>0);if(liftUsesMicro(n))a=a.concat((state.enabledMicro||[]).filter(x=>x>0));return a.length?Math.min(...a)*2:(isLb()?5:2.5)}
-function roundFor(n,x){const q=loadIncrementFor(n);return Math.max(q,Math.round(Number(x)/q)*q)}
+function loadIncrementFor(n,equipment){
+ if(!equipment){ensurePlateModes();equipment=state}
+ let plates=(equipment.enabledStandard||[]).filter(x=>x>0);
+ if(equipment.plateMode?.[n]==='micro')plates=plates.concat((equipment.enabledMicro||[]).filter(x=>x>0));
+ return plates.length?Math.min(...plates)*2:(equipment.unit==='lb'?5:2.5);
+}
+function roundFor(n,x,equipment){const q=loadIncrementFor(n,equipment);return Math.max(q,Math.round(Number(x)/q)*q)}
+function bvomGuidedStrengthWeights(squat,profile,equipment){
+ const ratios=profiles[profile],bench=roundFor('Bench Press',squat*ratios['Bench Press'],equipment);
+ return {
+  Squat:roundFor('Squat',squat,equipment),
+  'Bench Press':bench,
+  'Prone Row':bench,
+  'Overhead Press':roundFor('Overhead Press',squat*ratios['Overhead Press'],equipment),
+  Deadlift:roundFor('Deadlift',squat*ratios.Deadlift,equipment)
+ };
+}
 /* Stage 1 bodyweight recording. load is external added weight; estimates never drive training. */
 function bvomBwLoadText(load,unit=unitLabel()){return 'BW'+(Number(load)>0?' + '+fmt(load)+' '+unit:'')}
 function bvomBwSetText(rec,unit=unitLabel()){
@@ -1096,7 +1123,7 @@ function completeSetup(){if(!bvomWorkoutActionAllowed())return;
  state.warmupDone={};state.warmupPlans={};
  save();showApp();
 }
-function showApp(){document.querySelector("#setup").classList.add("hidden");document.querySelector("#app").classList.remove("hidden");bvomActivateRecovery();renderAll();if(!bvomStateWorkoutActive(state))cancelTimer();else bvomResumeSavedRestTimer()}
+function showApp(){document.querySelector("#setup").classList.add("hidden");document.querySelector("#app").classList.remove("hidden");document.querySelector('#calculator').innerHTML='';bvomActivateRecovery();renderAll();if(!bvomStateWorkoutActive(state))cancelTimer();else bvomResumeSavedRestTimer()}
 function spec(n,s,r){return n==="Deadlift"&&state.weights.Deadlift<=60?[3,5]:[s,r]}
 function program(){return programs[state.day].map(([n,s,r])=>[n,...spec(n,s,r)])}
 function switchDay(d){if(!bvomWorkoutActionAllowed())return;
@@ -1339,16 +1366,21 @@ function legacy_finishWorkout_1(){
 
 function goTab(name){function editHistoryNote(i){if(!bvomWorkoutActionAllowed())return;let h=state.history?.[i];if(!h)return;bvomSessionNoteModal(h.note||'',note=>{if(!bvomWorkoutActionAllowed())return;h.note=note;save();renderHistory()})}
 function renderHistory(){let h=`<div class="toprow"><div><b>Progress</b><div class="small">Saved locally on this device</div></div></div><div class="historyGrid">`;["Squat","Bench Press","Prone Row","Overhead Press","Deadlift"].forEach(n=>h+=`<div class="histCard"><div class="small">${liftLabel(n)}</div><b>${fmt(state.weights[n])} ${unitLabel()}</b></div>`);h+=`</div><b>Workout history</b>`;let rows=[...(state.history||[])].map((x,i)=>({x,i})).reverse();if(!rows.length)h+=`<div class="histCard small">No workouts saved yet.</div>`;rows.forEach(({x,i})=>{let u=x.unit||'kg',d=new Date(x.date),date=isNaN(d.getTime())?x.date:d.toLocaleDateString(bvomDateLocale(),{day:'numeric',month:'short',year:'numeric'});h+=`<div class="histCard"><div class="histHead"><span>${date} · Workout ${x.day||''}</span><span>${x.note?'📝 · ':''}${x.incomplete?'INCOMPLETE':'✓'}</span></div>`;if(x.duration||Number.isFinite(x.volume)){h+=`<div class="small" style="margin:6px 0 8px">${x.duration?`Duration: <b>${x.duration}</b>`:''}${x.duration&&Number.isFinite(x.volume)?' · ':''}${Number.isFinite(x.volume)?`Volume: <b>${fmt(x.volume)} ${u}</b>`:''}</div>`;}for(const [key,obj] of Object.entries(x.session||{})){let sets=Object.values(obj||{}).filter(v=>v&&v.reps!==undefined).map(v=>`${fmt(v.load||0)}×${v.reps} ${u}`).join(' · ');if(sets)h+=`<div class="histLift"><b>${historyName(key)}</b><br>${sets}</div>`}if(x.note)h+=`<div class="histLift"><b>Session note</b><br>${String(x.note).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>`;h+=`<button class="secondary" style="margin-top:8px" onclick="editHistoryNote(${i})">${x.note?'EDIT NOTE':'ADD NOTE'}</button></div>`});document.querySelector('#history').innerHTML=h}
-document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x.dataset.tab===name));["workout","warmup","history","info","settings"].forEach(x=>document.querySelector("#"+x).classList.toggle("hidden",x!==name))}
+activateTab(name)}
 function jump(id){setTimeout(()=>{let e=document.getElementById(id);if(e)e.scrollIntoView({behavior:"smooth",block:"center"})},50)}
 
 function activateTab(name){
  if(name==='warmup'&&bvomIsLpWorkoutB())renderWarm();
   function renderHistory(){let h=`<div class="toprow"><div><b>Progress</b><div class="small">Saved locally on this device</div></div></div><div class="historyGrid">`;["Squat","Bench Press","Prone Row","Overhead Press","Deadlift"].forEach(n=>h+=`<div class="histCard"><div class="small">${liftLabel(n)}</div><b>${fmt(state.weights[n])} ${unitLabel()}</b></div>`);h+=`</div><b>Workout history</b>`;let rows=[...(state.history||[])].map((x,i)=>({x,i})).reverse();if(!rows.length)h+=`<div class="histCard small">No workouts saved yet.</div>`;rows.forEach(({x,i})=>{let u=x.unit||'kg',d=new Date(x.date),date=isNaN(d.getTime())?x.date:d.toLocaleDateString(bvomDateLocale(),{day:'numeric',month:'short',year:'numeric'});h+=`<div class="histCard"><div class="histHead"><span>${date} · Workout ${x.day||''}</span><span>${x.note?'📝 · ':''}${x.incomplete?'INCOMPLETE':'✓'}</span></div>`;if(x.duration||Number.isFinite(x.volume)){h+=`<div class="small" style="margin:6px 0 8px">${x.duration?`Duration: <b>${x.duration}</b>`:''}${x.duration&&Number.isFinite(x.volume)?' · ':''}${Number.isFinite(x.volume)?`Volume: <b>${fmt(x.volume)} ${u}</b>`:''}</div>`;}for(const [key,obj] of Object.entries(x.session||{})){let sets=Object.values(obj||{}).filter(v=>v&&v.reps!==undefined).map(v=>`${fmt(v.load||0)}×${v.reps} ${u}`).join(' · ');if(sets)h+=`<div class="histLift"><b>${historyName(key)}</b><br>${sets}</div>`}if(x.note)h+=`<div class="histLift"><b>Session note</b><br>${String(x.note).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>`;h+=`<button class="secondary" style="margin-top:8px" onclick="editHistoryNote(${i})">${x.note?'EDIT NOTE':'ADD NOTE'}</button></div>`});document.querySelector('#history').innerHTML=h}
-document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.dataset.tab===name));
-  ["workout","warmup","history","info","settings"].forEach(id=>{
+  document.querySelectorAll(".tab").forEach(t=>{
+    const active=t.dataset.tab===name;
+    t.classList.toggle("on",active);
+    if(active)t.setAttribute('aria-current','true');else t.removeAttribute('aria-current');
+  });
+  BVOM_TABS.forEach(id=>{
     const el=document.getElementById(id); if(el) el.classList.toggle("hidden",id!==name);
   });
+  if(name==='calculator')renderCalculator();
 }
 function scrollExercise(prefix,name){
   setTimeout(()=>{
@@ -2445,8 +2477,7 @@ function bvomInstallAccessibility(){
 }
 function bvomApplyShell(){
  const L=bvomLang();document.documentElement.lang=L.meta?.htmlLang||'en';
- const map={workout:'shell.workout',warmup:'shell.warmup',history:'shell.history',info:'shell.info',settings:'shell.settings'};
- document.querySelectorAll('.tab').forEach(el=>{const k=map[el.dataset.tab];if(k)el.textContent=bvomT(k)});
+ document.querySelectorAll('.tab').forEach(el=>{const name=el.dataset.tab;if(BVOM_TABS.includes(name))el.textContent=bvomT('shell.'+name)});
  const c=document.querySelector('#timerbar .cancel'),f=document.querySelector('#timerbar .finish'),m=document.querySelector('#timerbar .marks');
  if(c)c.textContent=bvomT('shell.cancel');if(f)f.textContent=bvomT('shell.finish');if(m)m.textContent=bvomT('shell.dings');bvomSyncWorkoutControls();
 }
@@ -2861,7 +2892,7 @@ function showSetup(){
  <button class="primary wide" onclick="completeSetup()">${bvomT('setup.startProgram')}</button>`;
 }
 function guidedHTML(){
- let sq=state.weights.Squat||40,p=profiles[state.profile],bench=roundFor('Bench Press',sq*p['Bench Press']),sugg={Squat:roundFor('Squat',sq),'Bench Press':bench,'Prone Row':bench,'Overhead Press':roundFor('Overhead Press',sq*p['Overhead Press']),Deadlift:roundFor('Deadlift',sq*p.Deadlift)};
+ const sq=state.weights.Squat||40,sugg=bvomGuidedStrengthWeights(sq,state.profile);
  if(isHLM())sugg['Supine Row']=roundFor('Supine Row',sugg['Prone Row']*.85);
  if(state.programMode==='lprpt')sugg[BVOM_RDL]=state.weights[BVOM_RDL]??sugg.Squat;
  const q=isIntermediate()?hlmTxt('What could you comfortably do for 5×5 Squat?','スクワット5×5を余裕を持ってできる重量は？'):bvomT('setup.comfortableSquat');
@@ -5167,13 +5198,75 @@ renderSettings=function(){
  el.querySelector('[data-settings-group="training"]')?.appendChild(card);
 };
 
-function renderAll(){bvomApplyShell();bvomResumeRequiredCoreChoices();renderWorkout();renderWarm();renderHistory();renderInfo();renderSettings();bvomPresentPendingHlmRepChoice();bvomPresentPendingCloseMissChoice();bvomRenderDeferredSetupStatus();setTimeout(maybeShowLayoffCoach,150)}
+function renderCalculator(){
+ const panel=document.querySelector('#calculator'),unit=unitLabel();
+ const inputValue=panel.dataset.unit===unit?panel.querySelector('#calculatorSquat')?.value:'';
+ const defaultProfile=state.profile==='female'?'female':
+  state.profile==='male'&&state.profileLabel!=='No idea'?'male':'unsure';
+ const profileValue=panel.querySelector('#calculatorProfile')?.value||defaultProfile;
+ const lifts=[
+  ['Squat',bvomT('lifts.Squat')],
+  ['Bench Press',bvomT('lifts.Bench Press')],
+  ['Prone Row',bvomT('lifts.Prone Row')],
+  ['Deadlift',bvomT('lifts.Deadlift')],
+  ['Overhead Press',bvomT('calculator.press')]
+ ];
+ panel.dataset.unit=unit;
+ panel.innerHTML=`<div class="card">
+  <h1 id="calculatorTitle">${bvomT('calculator.title')}</h1>
+  <p>${bvomT('calculator.description')}</p>
+  <label for="calculatorProfile">${bvomT('setup.ratioProfile')}</label>
+  <select id="calculatorProfile">
+   <option value="male">${bvomT('calculator.male')}</option>
+   <option value="female">${bvomT('calculator.female')}</option>
+   <option value="unsure">${bvomT('calculator.unsure')}</option>
+  </select>
+  <label for="calculatorSquat">${bvomT('calculator.squat')} (${unit})</label>
+  <input id="calculatorSquat" type="number" inputmode="decimal" step="any" min="0" aria-describedby="calculatorError">
+  <div id="calculatorError" class="small bvomCalculatorError" role="status"></div>
+ </div>
+ <div class="card" aria-live="polite" aria-atomic="true"><dl class="bvomCalculatorResults">
+  ${lifts.map(([,label])=>`<div><dt>${label}</dt><dd>—</dd></div>`).join('')}
+ </dl></div>
+ <p class="small">${bvomT('calculator.guidance')}</p>`;
+ const input=panel.querySelector('#calculatorSquat'),profile=panel.querySelector('#calculatorProfile');
+ const error=panel.querySelector('#calculatorError'),results=panel.querySelectorAll('.bvomCalculatorResults dd');
+ input.value=inputValue||'';profile.value=profileValue;
+ function update(){
+  const squat=input.valueAsNumber;
+  const empty=!input.value&&!input.validity.badInput;
+  let weights;
+  if(squat>0&&Number.isFinite(squat)){
+   weights=bvomGuidedStrengthWeights(squat,profile.value==='female'?'female':'male',state);
+   // Guided setup proposes Bench's rounded load for Row, then rounds Row at confirmation.
+   weights['Prone Row']=roundFor('Prone Row',weights['Prone Row'],state);
+   if(!Object.values(weights).every(Number.isFinite))weights=undefined;
+  }
+  const invalid=!empty&&!weights;
+  error.textContent=invalid?bvomT('calculator.invalid'):'';
+  if(invalid)input.setAttribute('aria-invalid','true');else input.removeAttribute('aria-invalid');
+  lifts.forEach(([lift],i)=>{
+   const value=weights?`${fmt(weights[lift])} ${unit}`:'—';
+   if(results[i].textContent!==value)results[i].textContent=value;
+  });
+ }
+ input.addEventListener('input',update);
+ profile.addEventListener('change',update);
+ update();
+}
+
+function renderAll(){bvomApplyShell();bvomResumeRequiredCoreChoices();renderWorkout();renderWarm();renderHistory();renderInfo();renderSettings();if(document.querySelector('.tab.on')?.dataset.tab==='calculator')renderCalculator();bvomPresentPendingHlmRepChoice();bvomPresentPendingCloseMissChoice();bvomRenderDeferredSetupStatus();setTimeout(maybeShowLayoffCoach,150)}
 // Apply shell once before the normal boot handlers run.
 bvomApplyShell();
-document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));t.classList.add("on");["workout","warmup","history","info","settings"].forEach(x=>document.querySelector("#"+x).classList.toggle("hidden",x!==t.dataset.tab));if(t.dataset.tab==="history")renderHistory();if(t.dataset.tab==="warmup"&&bvomIsLpWorkoutB())renderWarm();if(['info','settings'].includes(t.dataset.tab))window.scrollTo(0,0);});
+document.querySelectorAll(".tab").forEach(tab=>tab.onclick=()=>{
+ const name=tab.dataset.tab;
+ activateTab(name);
+ if(name==='history')renderHistory();
+ if(['info','settings','calculator'].includes(name))window.scrollTo(0,0);
+});
 
 (function bvomEnableSwipeTabsV24(){
- const order=['workout','warmup','history','info','settings'];let sx=0,sy=0,st=0,ignore=false;
+ const order=BVOM_TABS;let sx=0,sy=0,st=0,ignore=false;
  function openTab(name){const tab=document.querySelector(`.tab[data-tab="${name}"]`);if(tab)tab.click()}
  document.addEventListener('touchstart',e=>{
   if(e.touches.length!==1||document.querySelector('.bvomModalOverlay')||document.querySelector('#app')?.classList.contains('hidden')){ignore=true;return}
@@ -9033,7 +9126,7 @@ bvomHideMainSurfaces();if("serviceWorker" in navigator){
        // Re-registering with a new ?v= every release installs a second worker.
        // Only first-time installations register a new versioned URL.
        const reg = await navigator.serviceWorker.getRegistration("./") ||
-         await navigator.serviceWorker.register("./sw.js?v=3.2.1",{updateViaCache:"none"});
+         await navigator.serviceWorker.register("./sw.js?v=3.2.2",{updateViaCache:"none"});
       bvomWatchServiceWorkerUpdate(reg);
       navigator.serviceWorker.addEventListener("controllerchange", ()=>{
         bvomSwFinishRequestedReload();

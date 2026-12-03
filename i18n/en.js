@@ -6,7 +6,13 @@ globalThis.BVOM_LOCALES.en = {
   language:{title:'Language'},
   validation:{wholeReps:'Enter a whole number of reps (0 or more).',positiveLoad:'Enter a finite positive actual weight.',sets:'Enter a whole number of sets from 1 to 20.',plannedReps:'Enter a whole number of reps from 1 to 50.'},
   balance:{below:'{lift}: {percent}% below the {profile} starting relationship. Consider reviewing it.',above:'{lift}: {percent}% above the {profile} starting relationship. Consider reviewing it.',male:'male',female:'female'},
-  shell:{workout:'WORKOUT',warmup:'WARM-UP',history:'HISTORY',info:'INFO',settings:'SETTINGS',cancel:'CANCEL',finish:'FINISH',dings:'DINGS 3 · 5 · 10'},
+  shell:{workout:'WORKOUT',warmup:'WARM-UP',history:'HISTORY',info:'INFO',settings:'SETTINGS',calculator:'CALCULATOR',cancel:'CANCEL',finish:'FINISH',dings:'DINGS 3 · 5 · 10'},
+  calculator:{
+    title:'Strength Calculator',description:'Calculate balanced working weights based on your squat.',
+    male:'Male',female:'Female',unsure:'Not sure — just give me the weights',squat:'Squat working weight',press:'Press',
+    invalid:'Enter a valid weight greater than zero.',
+    guidance:'Strength balance guidance only. Your training programme and working weights remain unchanged.'
+  },
   lifts:{Squat:'Squat','Bench Press':'Bench Press','Prone Row':'Row','Prone Row HLM':'Prone Row','Supine Row':'Supine Row','Overhead Press':'Press',Deadlift:'Deadlift','Romanian Deadlift':'Romanian Deadlift'},
   common:{ok:'OK',save:'SAVE',add:'ADD',edit:'edit',remove:'remove',repeat:'REPEAT',progressAnyway:'PROGRESS ANYWAY',moveToRpt:'MOVE TO RPT',workingTopWeight:'working/top weight',accessory:'Accessory'},
   setup:{

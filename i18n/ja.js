@@ -5,7 +5,13 @@ globalThis.BVOM_LOCALES.ja = {
   language:{title:'言語'},
   validation:{wholeReps:'回数は0以上の整数で入力してください。',positiveLoad:'実際に使った重量を0より大きい数値で入力してください。',sets:'セット数は1～20の整数で入力してください。',plannedReps:'目標回数は1～50の整数で入力してください。'},
   balance:{below:'{lift}：{profile}の開始比率より{percent}%低くなっています。見直しを検討してください。',above:'{lift}：{profile}の開始比率より{percent}%高くなっています。見直しを検討してください。',male:'男性',female:'女性'},
-  shell:{workout:'ワークアウト',warmup:'ウォームアップ',history:'履歴',info:'情報',settings:'設定',cancel:'キャンセル',finish:'終了',dings:'タイマー 3 · 5 · 10'},
+  shell:{workout:'ワークアウト',warmup:'ウォームアップ',history:'履歴',info:'情報',settings:'設定',calculator:'計算機',cancel:'キャンセル',finish:'終了',dings:'タイマー 3 · 5 · 10'},
+  calculator:{
+    title:'筋力バランス計算機',description:'スクワットの重量を基に、各種目の使用重量の目安を計算します。',
+    male:'男性',female:'女性',unsure:'わからない — 重量の計算はおまかせ',squat:'スクワットの使用重量',press:'プレス',
+    invalid:'0より大きい有効な重量を入力してください。',
+    guidance:'筋力バランスの目安です。トレーニングプログラムや使用重量は変更されません。'
+  },
   lifts:{Squat:'スクワット','Bench Press':'ベンチプレス','Prone Row':'ロウ','Prone Row HLM':'プローンロウ','Supine Row':'スパインロウ','Overhead Press':'オーバーヘッドプレス',Deadlift:'デッドリフト','Romanian Deadlift':'ルーマニアンデッドリフト'},
   accessoryPresets:{
     'Lat Pulldown':'ラットプルダウン','Incline Bench Press':'インクラインベンチプレス','Dumbbell Bench Press':'ダンベルベンチプレス',
