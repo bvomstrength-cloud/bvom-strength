@@ -8,7 +8,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="BVOM">
 <meta name="twitter:description" content="Best Version Of Myself — strength training and progression.">
-<title>BVOM Strength v3.2.2</title><link rel="manifest" href="manifest.json">
+<title>BVOM Strength v3.2.3</title><link rel="manifest" href="manifest.json">
 <style>
 :root{--bg:#f4f4f4;--card:#fff;--ink:#111;--muted:#737373;--accent:#d91e18;--line:#ddd;--accent-ink:#fff;--control-scheme:light;--danger:#a51b25}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
@@ -349,11 +349,17 @@ html body :is(.bvomModal,.beeCoach,#setup) [aria-invalid=true]{border-color:var(
 .bvomCalculatorProfiles{min-width:0;margin:0;padding:0;border:0}
 .bvomCalculatorProfiles legend{margin:0 0 8px;padding:0}
 .bvomCalculatorProfileChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.bvomCalculatorProfileChoices .choice:last-child{grid-column:1/-1}
+.bvomCalculatorProfileChoices .choice{overflow-wrap:anywhere;text-wrap:balance}
 .bvomCalculatorResults{margin:0}
 .bvomCalculatorResults>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0}
 .bvomCalculatorResults>div+div{border-top:1px solid var(--line)}
 .bvomCalculatorResults dd{margin:0;font-weight:850;text-align:end;overflow-wrap:anywhere}
+.bvomCalculatorCustom .bvomCalculatorResults>div{display:grid;grid-template-columns:minmax(0,1fr) 88px minmax(66px,auto);align-items:center;gap:8px}
+.bvomCalculatorCustom .bvomCalculatorResults dt{overflow-wrap:anywhere}
+.bvomCalculatorCustom .bvomCalculatorRatio{display:flex;justify-content:flex-end;align-items:center;gap:4px}
+.bvomCalculatorRatio input{min-width:0;margin:0;padding-inline:7px;text-align:end}
+.bvomCalculatorRatio input[aria-invalid="true"]{border-color:var(--danger)}
+.bvomCalculatorReset{min-height:44px;margin-top:8px}
 .bvomCalculatorError{color:var(--danger)}
 .modalActions{flex-wrap:wrap;gap:8px}
 .modalActions button{min-width:min(96px,100%);max-width:100%;white-space:normal}
@@ -376,16 +382,16 @@ html body .bvomGppMetrics .toggle{min-height:44px;margin:0}
 <div id="authgate" class="setup hidden"></div>
 <div id="setup" class="setup hidden"></div>
 <div id="app" class="hidden">
-<header><div class="brand">BVOM</div><div class="sub">BEST VERSION OF MYSELF · v3.2.2</div></header>
+<header><div class="brand">BVOM</div><div class="sub">BEST VERSION OF MYSELF · v3.2.3</div></header>
 <div class="tabs"><button type="button" class="tab on" data-tab="workout" aria-current="true">WORKOUT</button><button type="button" class="tab" data-tab="warmup">WARM-UP</button><button type="button" class="tab" data-tab="history">HISTORY</button><button type="button" class="tab" data-tab="info">INFO</button><button type="button" class="tab" data-tab="settings">SETTINGS</button><button type="button" class="tab" data-tab="calculator">CALCULATOR</button></div>
 <main><section id="workout"></section><section id="warmup" class="hidden"></section><section id="history" class="hidden"></section><section id="info" class="hidden"></section><section id="settings" class="hidden"></section><section id="calculator" class="hidden" aria-labelledby="calculatorTitle"></section></main>
 <div class="timer idle" id="timerbar"><div class="timerin"><div><div class="clock" id="clock">0:00</div><div class="marks">DINGS 3 · 5 · 10</div></div><button class="cancel" onclick="if(bvomWorkoutActionAllowed())cancelTimer()">CANCEL</button><button class="finish" onclick="finishWorkout()">FINISH</button></div></div>
 </div>
-<script src="./i18n/en.js?v=5b7e46e4437e"></script>
-<script src="./i18n/ja.js?v=23596233caaa"></script>
+<script src="./i18n/en.js?v=1e115b7f21f3"></script>
+<script src="./i18n/ja.js?v=fba86f668f5e"></script>
 <script src="./vendor/supabase-js-2.117.3.js"></script>
 <script>
-const BVOM_BUILD='3.2.2';
+const BVOM_BUILD='3.2.3';
 const BVOM_TABS=['workout','warmup','history','info','settings','calculator'];
 const BVOM_RDL='Romanian Deadlift';
 const programs={A:[["Squat",3,5],["Bench Press",3,5],["Prone Row",3,5]],B:[[BVOM_RDL,3,8],["Deadlift",1,5],["Overhead Press",5,5]]};
@@ -5202,6 +5208,23 @@ renderSettings=function(){
  el.querySelector('[data-settings-group="training"]')?.appendChild(card);
 };
 
+const BVOM_CALCULATOR_RATIOS_KEY='bvom_calculator_ratios';
+const BVOM_CALCULATOR_RATIO_DEFAULTS={
+ 'Bench Press':75,
+ 'Prone Row':75,
+ Deadlift:125,
+ 'Overhead Press':50
+};
+function bvomCalculatorPositive(value){return Number.isFinite(value)&&value>0}
+function bvomReadCalculatorRatios(){
+ let stored;
+ try{stored=JSON.parse(localStorage.getItem(BVOM_CALCULATOR_RATIOS_KEY))}catch{}
+ return Object.fromEntries(Object.entries(BVOM_CALCULATOR_RATIO_DEFAULTS).map(([lift,value])=>
+  [lift,bvomCalculatorPositive(stored?.[lift])?stored[lift]:value]));
+}
+function bvomWriteCalculatorRatios(ratios){
+ try{localStorage.setItem(BVOM_CALCULATOR_RATIOS_KEY,JSON.stringify(ratios))}catch{}
+}
 function renderCalculator(){
  const panel=document.querySelector('#calculator'),unit=unitLabel();
  const inputValue=panel.dataset.unit===unit?panel.querySelector('#calculatorSquat')?.value:'';
@@ -5215,6 +5238,7 @@ function renderCalculator(){
   ['Deadlift',bvomT('lifts.Deadlift')],
   ['Overhead Press',bvomT('calculator.press')]
  ];
+ const customRatios=bvomReadCalculatorRatios();
  panel.dataset.unit=unit;
  panel.innerHTML=`<div class="card">
   <h1 id="calculatorTitle">${bvomT('calculator.title')}</h1>
@@ -5222,7 +5246,7 @@ function renderCalculator(){
   <fieldset class="bvomCalculatorProfiles">
    <legend>${bvomT('setup.ratioProfile')}</legend>
    <div class="bvomCalculatorProfileChoices">
-    ${['male','female','unsure'].map(profile=>`<button type="button" class="choice${profile===profileValue?' on':''}" data-calculator-profile="${profile}" aria-pressed="${profile===profileValue}">${bvomT('calculator.'+profile)}</button>`).join('')}
+    ${['male','female','unsure','custom'].map(profile=>`<button type="button" class="choice${profile===profileValue?' on':''}" data-calculator-profile="${profile}" aria-pressed="${profile===profileValue}">${bvomT('calculator.'+profile)}</button>`).join('')}
    </div>
   </fieldset>
   <label for="calculatorSquat">${bvomT('calculator.squat')} (${unit})</label>
@@ -5230,17 +5254,43 @@ function renderCalculator(){
   <div id="calculatorError" class="small bvomCalculatorError" role="status"></div>
  </div>
  <div class="card" aria-live="polite" aria-atomic="true"><dl class="bvomCalculatorResults">
-  ${lifts.map(([,label])=>`<div><dt>${label}</dt><dd>—</dd></div>`).join('')}
- </dl></div>
+  ${lifts.map(([lift,label])=>`<div><dt>${label}</dt>
+   <dd class="bvomCalculatorRatio hidden" data-calculator-custom>${lift==='Squat'?'100%':
+    `<input type="number" value="${customRatios[lift]}" data-calculator-ratio="${lift}" inputmode="decimal"
+     step="any" min="0" aria-label="${bvomT('calculator.ratio',{lift:label})}" aria-describedby="calculatorRatioError"><span aria-hidden="true">%</span>`}</dd>
+   <dd data-calculator-weight>—</dd></div>`).join('')}
+ </dl>
+ <div id="calculatorRatioError" class="small bvomCalculatorError hidden" data-calculator-custom role="status"></div>
+ <button type="button" class="secondary bvomCalculatorReset hidden" data-calculator-custom id="calculatorReset">${bvomT('calculator.resetRatios')}</button>
+ </div>
  <p class="small">${bvomT('calculator.guidance')}</p>`;
  const input=panel.querySelector('#calculatorSquat'),profileButtons=panel.querySelectorAll('[data-calculator-profile]');
- const error=panel.querySelector('#calculatorError'),results=panel.querySelectorAll('.bvomCalculatorResults dd');
+ const error=panel.querySelector('#calculatorError'),results=panel.querySelectorAll('[data-calculator-weight]');
+ const ratioInputs=panel.querySelectorAll('[data-calculator-ratio]'),ratioError=panel.querySelector('#calculatorRatioError');
  input.value=inputValue||'';
  function update(){
   const squat=input.valueAsNumber;
   const empty=!input.value&&!input.validity.badInput;
+  const custom=profileValue==='custom';
   let weights;
-  if(squat>0&&Number.isFinite(squat)){
+  if(custom){
+   let invalidRatio=false;
+   if(bvomCalculatorPositive(squat)){
+    const reference=roundFor('Squat',squat,state);
+    if(Number.isFinite(reference))weights={Squat:reference};
+   }
+   ratioInputs.forEach(field=>{
+    const lift=field.dataset.calculatorRatio,ratio=field.valueAsNumber;
+    if(bvomCalculatorPositive(ratio)){
+     field.removeAttribute('aria-invalid');
+     if(weights)weights[lift]=roundFor(lift,squat*(ratio/100),state);
+    }else{
+     field.setAttribute('aria-invalid','true');
+     invalidRatio=true;
+    }
+   });
+   ratioError.textContent=invalidRatio?bvomT('calculator.invalidRatio'):'';
+  }else if(bvomCalculatorPositive(squat)){
    weights=bvomGuidedStrengthWeights(squat,profileValue==='female'?'female':'male',state);
    // Guided setup proposes Bench's rounded load for Row, then rounds Row at confirmation.
    weights['Prone Row']=roundFor('Prone Row',weights['Prone Row'],state);
@@ -5250,11 +5300,30 @@ function renderCalculator(){
   error.textContent=invalid?bvomT('calculator.invalid'):'';
   if(invalid)input.setAttribute('aria-invalid','true');else input.removeAttribute('aria-invalid');
   lifts.forEach(([lift],i)=>{
-   const value=weights?`${fmt(weights[lift])} ${unit}`:'—';
+   const weight=weights?.[lift];
+   const value=Number.isFinite(weight)?`${fmt(weight)} ${unit}`:'—';
    if(results[i].textContent!==value)results[i].textContent=value;
   });
  }
+ function showProfile(){
+  const custom=profileValue==='custom';
+  panel.classList.toggle('bvomCalculatorCustom',custom);
+  panel.querySelectorAll('[data-calculator-custom]').forEach(el=>el.classList.toggle('hidden',!custom));
+  update();
+ }
  input.addEventListener('input',update);
+ ratioInputs.forEach(field=>field.addEventListener('input',()=>{
+  const value=field.valueAsNumber;
+  if(bvomCalculatorPositive(value)){
+   bvomWriteCalculatorRatios({...bvomReadCalculatorRatios(),[field.dataset.calculatorRatio]:value});
+  }
+  update();
+ }));
+ panel.querySelector('#calculatorReset').addEventListener('click',()=>{
+  bvomWriteCalculatorRatios(BVOM_CALCULATOR_RATIO_DEFAULTS);
+  ratioInputs.forEach(field=>{field.value=BVOM_CALCULATOR_RATIO_DEFAULTS[field.dataset.calculatorRatio]});
+  update();
+ });
  profileButtons.forEach(button=>button.addEventListener('click',()=>{
   profileValue=button.dataset.calculatorProfile;
   profileButtons.forEach(choice=>{
@@ -5262,9 +5331,9 @@ function renderCalculator(){
    choice.classList.toggle('on',selected);
    choice.setAttribute('aria-pressed',String(selected));
   });
-  update();
+  showProfile();
  }));
- update();
+ showProfile();
 }
 
 function renderAll(){bvomApplyShell();bvomResumeRequiredCoreChoices();renderWorkout();renderWarm();renderHistory();renderInfo();renderSettings();if(document.querySelector('.tab.on')?.dataset.tab==='calculator')renderCalculator();bvomPresentPendingHlmRepChoice();bvomPresentPendingCloseMissChoice();bvomRenderDeferredSetupStatus();setTimeout(maybeShowLayoffCoach,150)}
@@ -9138,7 +9207,7 @@ bvomHideMainSurfaces();if("serviceWorker" in navigator){
        // Re-registering with a new ?v= every release installs a second worker.
        // Only first-time installations register a new versioned URL.
        const reg = await navigator.serviceWorker.getRegistration("./") ||
-         await navigator.serviceWorker.register("./sw.js?v=3.2.2",{updateViaCache:"none"});
+         await navigator.serviceWorker.register("./sw.js?v=3.2.3",{updateViaCache:"none"});
       bvomWatchServiceWorkerUpdate(reg);
       navigator.serviceWorker.addEventListener("controllerchange", ()=>{
         bvomSwFinishRequestedReload();
