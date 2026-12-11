@@ -18,7 +18,7 @@ async function run(platform,profile){
     if(!recovery&&credits===32){e.action('fixed-lifecycle-rest',{week,calDay,credits});continue;}
     if(!recovery)while(m.quotas[order[next%4]]>=8)next++;
     const day=recovery?order[[0,1,3,4].indexOf(calDay)]:order[next%4];if(!recovery)next++;
-    n++;const incomplete=n===6,kind=recovery?'RECOVERY':'NORMAL';await P.now(p,Date.UTC(2026,10,16,7)+(week-1)*7*86400000+calDay*86400000,{verify:true,owner:d.owner});
+    n++;const incomplete=n===6,kind=recovery?'RECOVERY':'NORMAL';await P.now(p,require('./monkeys.cjs').initial+(week-1)*7*86400000+calDay*86400000,{verify:true,owner:d.owner});
     if(!await p.locator('#setup [data-bb2-start]').isVisible()){await P.tab(p,'workout');await p.locator('#workout [data-bb2-next-workout]').evaluate(el=>el.click());}
     for(let k=0;k<20;k++){const b=p.locator('#setup [data-bb2-choice-keep],#setup [data-bb2-choice-hold]').first();if(!await b.count())break;await b.evaluate(el=>el.click());}
     await p.locator('#setup [data-bb2-day="'+day+'"]').evaluate(el=>el.click());await p.locator('#setup [data-bb2-kind="'+kind+'"]').evaluate(el=>el.click());

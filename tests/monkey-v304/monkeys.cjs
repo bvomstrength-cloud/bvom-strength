@@ -10,6 +10,8 @@ const profiles=[
  {name:'Chaos',mode:'free',seed:3031106,width:320,lang:'ja'}
 ];
 const initial=Date.UTC(2026,10,16,7);
+// Saturday noon follows even the latest Saturday morning session.
+const checkpointTime=week=>initial+((week-1)*7+5)*86400000+5*3600000;
 const daysOf=m=>m==='fourday'?[0,1,3,4]:m==='free'?[0,2,5]:m==='bb2'?[0,1,3,4]:[0,2,4];
 function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
 function setCount(session){return Object.values(session||{}).flatMap(x=>Object.values(x||{})).filter(x=>x&&x.reps!==undefined).length;}
@@ -153,13 +155,29 @@ async function bb1Run(platform,profile){
   e.check('BB1 fixed block stops at 24',m.completed,24);e.check('BB1 completed status',(await P.stored(p)).bodybuilding.status,'completed');
  }catch(error){fs.writeFileSync(path.join(e.path,'error.txt'),error.stack);fs.writeFileSync(path.join(e.path,'failure-state.json'),JSON.stringify(await P.stored(p),null,2));await p.screenshot({path:path.join(e.path,'failure.png'),fullPage:true});throw error;}finally{e.write();await d.context.close();}return e;
 }
+async function finishCustom(p,note,notifications,e,details){
+ await p.locator('#timerbar .finish').click();
+ await p.locator('.bvomModalOverlay [data-note]').fill(note);
+ await p.locator('.bvomModalOverlay [data-save]').click();
+ // Leave Saved open through both legacy timer deadlines on the first PB
+ // and on the first reminder. A fast automated OK used to hide the bug.
+ if(details.n===1||details.n===10)await p.waitForTimeout(650);
+ const modal=p.locator('.bvomModalOverlay');
+ for(const key of ['modals.workoutSaved',...notifications]){
+  const title=await p.evaluate(k=>bvomT(k),key);
+  if(!e.check('Custom single dialog '+key,await modal.locator('h3').allTextContents(),[title],details))
+   throw Error('Wrong or overlapping Custom notification: '+key);
+  await modal.locator('[data-ok]').click();
+ }
+ e.check('Custom notifications complete',await modal.count(),0,details);
+}
 async function customRun(platform,profile){
- const e=new P.Evidence(profile.name,profile),d=await platform.device(profile),p=d.page,baseline=await P.stored(p),hist=[];let n=0;
+ const e=new P.Evidence(profile.name,profile),d=await platform.device(profile),p=d.page,baseline=await P.stored(p),hist=[],savedRows=[],pbs={};let n=0;
  try{
   for(let week=1;week<=12;week++){
    for(const calDay of daysOf(profile.mode)){
     if(week===2&&calDay===2||week===7&&calDay===5){e.action('missed-day',{week,calDay});continue;}
-    n++;await P.now(p,initial+(week-1)*7*86400000+calDay*86400000,{verify:true,owner:d.owner});await P.tab(p,'workout');
+    n++;const start=initial+((week-1)*7+calDay)*86400000;await P.now(p,start,{verify:true,owner:d.owner});await P.tab(p,'workout');
     const day=n%2?1:2;await clickFn(p,'bvomFtSelectDay('+day+')');const phase=Math.floor((week-1)/3),name=[['Squat','Bench Press'],['Deadlift','Overhead Press'],['Prone Row','Squat'],['Bench Press','Deadlift']][phase][day-1],load=O.grid(({Squat:60,'Bench Press':40,Deadlift:80,'Overhead Press':30,'Prone Row':40}[name])+(n%7-3)*2.5),style=n%3===0?'rpt5':n%3===1?'straight':'rpt3';
     const previous=(await P.stored(p)).freeTraining.days[day-1].compounds[0]?.lift;
     if(previous!==name){if(previous)await clickFn(p,"bvomFtRemove('"+previous+"')");await clickFn(p,'bvomFtBuilder()');await p.locator('.bvomModalOverlay [data-lift]').selectOption(name);e.action('exercise-substitution',{week,n,day,previous,next:name});}else await clickFn(p,"bvomFtBuilder('"+name+"')");
@@ -170,15 +188,34 @@ async function customRun(platform,profile){
     const incomplete=n===11,sets=[];
     for(let i=0;i<(incomplete?1:targets.length);i++){
      const reps=Math.max(0,targets[i]-(n%6===0?2:0)),actual=loads[i]+(n%5===0?2.5:0);await P.tab(p,'workout');await clickFn(p,"bvomFtSetModal('"+name+"',"+i+",false)");await p.locator('.bvomModalOverlay [data-load]').fill(String(actual));await P.rep(p,reps);
-     sets.push({reps,load:actual});e.stats.setSaves++;e.action('record-set',{week,n,name,index:i,...sets.at(-1)});await P.rest(p);
+     sets.push({reps,load:actual,plannedLoad:loads[i],target:targets[i],rpe:8,optional:false});e.stats.setSaves++;e.action('record-set',{week,n,name,index:i,...sets.at(-1)});await P.rest(p);
     }
-    if(n%4===0){await P.tab(p,'workout');await clickFn(p,"bvomFtAddExtraSet('"+name+"')");await p.locator('.bvomModalOverlay [data-load]').fill(String(load));await P.rep(p,2);e.stats.setSaves++;e.stats.extras++;e.action('extra',{week,n,name,load,reps:2});await P.rest(p);}
+    if(n%4===0){await P.tab(p,'workout');await clickFn(p,"bvomFtAddExtraSet('"+name+"')");await p.locator('.bvomModalOverlay [data-load]').fill(String(load));await P.rep(p,2);sets.push({reps:2,load,plannedLoad:loads.at(-1),target:targets.at(-1),rpe:8,optional:false});e.stats.setSaves++;e.stats.extras++;e.action('extra',{week,n,name,load,reps:2});await P.rest(p);}
     if(n===3||n===17){const before=await P.stored(p);await p.reload();await P.ready(p);e.check('Custom reload actuals',(await P.stored(p)).freeTrainingSession,before.freeTrainingSession);}
-    const before=await P.stored(p),expectedSession=await p.evaluate(()=>bvomFtRecordForHistory()),dur=await p.evaluate(()=>bvomDuration());
-    for(let i=0;i<sets.length;i++)e.check('Custom actual matches commanded',{reps:expectedSession[name][i].reps,load:expectedSession[name][i].load},sets[i],{week,n,i});
-    await P.finish(p,'Chaos week '+week+' session '+n);const after=await P.stored(p),last=after.history.at(-1);e.stats.sessions++;e.stats.completed++;e.stats.retainedSets+=setCount(last.session);
+    const before=await P.stored(p),note='Chaos week '+week+' session '+n;
+    const elapsedSeconds=90*sets.length,date=new Date(start+elapsedSeconds*1000).toISOString();
+    const session={[name]:Object.fromEntries(sets.entries())};
+    const expected={session,program:'free',day:String(day),dayId:'ft'+day,note,date,unit:'kg',
+     startedAt:new Date(start).toISOString(),elapsedSeconds,incomplete:false,gppOnly:false,
+     duration:Math.floor(elapsedSeconds/60)+':'+String(elapsedSeconds%60).padStart(2,'0'),
+     volume:round2(sets.reduce((sum,r)=>sum+r.load*r.reps,0))};
+    e.check('Custom live recorded sets',before.freeTrainingSession[name].sets,sets,{week,n});
+    const best=sets.filter(r=>r.reps>0).sort((a,b)=>b.load-a.load||b.reps-a.reps)[0];
+    const previousPB=pbs[name],notifications=[];
+    if(best&&(!previousPB||best.load>previousPB.load||best.load===previousPB.load&&best.reps>previousPB.reps)){
+     pbs[name]={load:best.load,reps:best.reps,date};
+     notifications.push('pb.newPb');
+    }
+    if(n>=10)notifications.push('pb.backupReminder');
+    await finishCustom(p,note,notifications,e,{week,n});
+    const after=await P.stored(p),last=after.history.at(-1);e.stats.sessions++;e.stats.completed++;e.stats.retainedSets+=setCount(last.session);
+    e.check('Custom independent PBs',after.pbs,pbs,{week,n});
+    e.check('Custom History row from commanded sets',Object.fromEntries(Object.keys(expected).map(k=>[k,last[k]])),expected,{week,n});
     e.check('Custom user plan remains authoritative',after.freeTraining.days,before.freeTraining.days,{week,n});for(const key of ['weights','core','hlm','bodybuilding'])e.check('Custom no leakage '+key,after[key],baseline[key],{week,n});
-    e.check('Custom History append',after.history.length,hist.length+1,{week,n});e.check('Custom prior History immutable',after.history.slice(0,-1),hist,{week,n});e.check('Custom History volume',last.volume,volume(expectedSession),{week,n});e.check('Custom duration',last.duration,dur,{week,n});hist.push(O.copy(last));e.write();
+    e.check('Custom History append',after.history.length,n,{week,n});
+    // Keep the full previous rows only for immutability, including generated IDs.
+    e.check('Custom prior History immutable',after.history.slice(0,-1),savedRows,{week,n});
+    savedRows.push(O.copy(last));hist.push(expected);e.write();
    }
    await reconciliation(p,e,week,{},hist);
   }
@@ -188,9 +225,10 @@ async function main(){
  const platform=await P.start();fs.writeFileSync(path.join(P.out,'run-environment.json'),JSON.stringify({baseline:'6c51e612cd5e6aa532766e5ce80f2d226eb950c0',candidate:'working-tree',chromium:platform.browser.version(),node:process.version,profiles,startedAt:new Date().toISOString()},null,2));
  const chosen=process.argv.slice(2);try{
   const results=await Promise.allSettled(profiles.filter(x=>!chosen.length||chosen.includes(x.name)).map(async profile=>{
+   profile={...profile,now:initial-86400000};
    console.log('START',profile.name);const result=profile.mode==='bb2'?await require('./monkey-bb2.cjs').run(platform,profile):profile.mode==='bodybuilding'?await bb1Run(platform,profile):profile.mode==='free'?await customRun(platform,profile):await coreRun(platform,profile);console.log('DONE',profile.name,JSON.stringify(result.stats));if(result.stats.failedAssertions||result.weeks.length!==12)process.exitCode=1;return {name:profile.name,stats:result.stats,weeks:result.weeks};
   }));for(let i=0;i<results.length;i++){if(results[i].status==='rejected')process.exitCode=1;console.log('RESULT',JSON.stringify(results[i].status==='fulfilled'?results[i]:{status:'rejected',error:results[i].reason.stack}));}
  }finally{await platform.close();}
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});
-module.exports={profiles,coreRun,bb1Run,customRun,setCount,volume};
+module.exports={profiles,initial,checkpointTime,coreRun,bb1Run,customRun,setCount,volume};

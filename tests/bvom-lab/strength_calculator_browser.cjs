@@ -1,6 +1,9 @@
 'use strict';
 
-const assert = require('node:assert/strict');
+const strict = require('node:assert/strict');
+let assertions = 0;
+const assert = Object.fromEntries(['equal', 'deepEqual', 'notEqual', 'notDeepEqual', 'ok'].map(method =>
+  [method, (...args) => { strict[method](...args); assertions++; }]));
 const P = require('../monkey-v304/platform.cjs');
 const bb2 = require('./fixtures/bb2-android-history-shape.json').data;
 const names = ['Squat', 'Bench Press', 'Prone Row', 'Deadlift', 'Overhead Press'];
@@ -245,6 +248,7 @@ async function checkWeights(page, fixture) {
     assert.equal(await page.locator('.tab[aria-current="true"]').getAttribute('data-tab'), 'calculator');
     assert.equal(await page.locator('#calculator').isVisible(), true);
     console.log('PASS offline custom-ratio persistence and reset, swipe, and 32 mobile viewport/theme/locale combinations');
+    console.log('PASS', assertions, 'calculator assertions');
   } finally {
     await server.close();
   }

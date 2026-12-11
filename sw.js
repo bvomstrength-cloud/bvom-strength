@@ -1,6 +1,6 @@
-// BVOM Strength v3.2.3
-const CACHE = 'bvom-3.2.3';
-const BUILD = '3.2.3';
+// BVOM Strength v3.2.4
+const CACHE = 'bvom-3.2.4';
+const BUILD = '3.2.4';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './og-image.png', './i18n/en.js?v=1e115b7f21f3', './i18n/ja.js?v=fba86f668f5e',
   './theme-bee-v23c.svg',
   './theme-cherry-v23f.svg',

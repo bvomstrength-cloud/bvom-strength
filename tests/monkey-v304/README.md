@@ -1,9 +1,10 @@
 # v3.0.4 monkey repair proofs
 
-These tests exercise the actual inline application, browser storage and dialogs.
-`oracle.cjs` is byte-for-byte the v3.0.3 audit's independent rules model (SHA-256
-`85de553814f2a235f8622e7515850358f62feea0ad9d9d31a6bcbb3c00d96214`). It imports
-no application engines. Its expectations were not changed for these repairs.
+The six profiles exercise the application, browser storage and dialogs. The
+arithmetic model in `oracle.cjs` imports no application engines. Commit
+`b678e5b` updated the original v3.0.3 model for the v3.2.0 Romanian Deadlift
+rotation and eight-rep prescription. Commit `bfd44f9` reset the expected
+failure streak on a deliberate working-weight change in the driver.
 
 Deterministic seeds: Bruno 3031101, Kong 3031102, Milo 3031103, Rocky 3031104,
 Buster 3031105, Chaos 3031106. The original audit archive and reproduction
@@ -58,9 +59,17 @@ edge case of the existing legacy cloud protocol.
 
 ## Review of expectation changes
 
-The longitudinal rules oracle and all 215 training scenarios are unchanged.
-Runner changes select an output directory/root, record candidate provenance,
-locate translated text and allow 30 seconds for large backup validation.
+The 215 sessions start on 16 November 2026. Browser reloads retain the simulated
+clock. Export and restore use Saturday noon UTC in each scenario week. The
+layoff check compares workout timestamps against seven days and expects four
+rest checkpoints (Rocky 10–12 and Buster 12). Both fresh devices must show
+the expected translated notice and persist its acknowledgement. Failed clicks
+leave a screenshot and JSON diagnostics alongside that week's backup.
+
+Week 12 covers all six final export, restore and reload checks. Adversarial
+actions no longer repeat those identical snapshots. Custom History and PB
+expectations come from commanded sets, including extras and simulated rest.
+Only the immutability comparison retains earlier full rows with generated IDs.
 
 Existing F13/F24/F41 tests now require exact physical actuals and retain the
 previous practical prescription/progression values. The one-way volume check
@@ -73,7 +82,7 @@ semantics. No mutant, failing scenario or behavioural contract was removed.
 
 Cloud test expectations for this branch preserve the existing cloud/device
 conflict workflow instead of the abandoned conditional RPC.
-Version-only expectations in the integrated chooser/activation suites are 3.0.4.
+
 
 ## Test packaging
 
@@ -100,7 +109,7 @@ success controls use a changed successful count (9 versus the original 8), and
 unchanged 8 is separately covered as a whole-state no-op. A new F24 meaningful
 post-conversion HLM/Split correction checks revocation, failure count and extras.
 The A01 mutation is scoped to its function now that accessories have the same
-guard. No original oracle, scenario or mutation was removed.
+guard. The independent arithmetic model has since evolved as described above.
 
 `native-pwa-upgrade.cjs` uses actual Chromium PWA installation and standalone
 launch in an isolated persistent profile, performs real training, proves a pending
