@@ -45,7 +45,7 @@ jobs:
         run: node tests/monkey-v304/monkeys.cjs
       - name: Real backup export restore reload at all 72 checkpoints
         run: node tests/monkey-v304/weekly-portability.cjs
-      - name: Adversarial actions and final six-programme portability
+      - name: Adversarial actions, storage failure and offline recovery
         run: node tests/monkey-v304/adversarial.cjs
       - name: Mobile matrix and localized balance guidance
         run: |

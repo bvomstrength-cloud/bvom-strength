@@ -9,7 +9,8 @@ globalThis.BVOM_LOCALES.en = {
   shell:{workout:'WORKOUT',warmup:'WARM-UP',history:'HISTORY',info:'INFO',settings:'SETTINGS',calculator:'CALCULATOR',cancel:'CANCEL',finish:'FINISH',dings:'DINGS 3 · 5 · 10'},
   calculator:{
     title:'Strength Calculator',description:'Calculate balanced working weights based on your squat.',
-    male:'Male',female:'Female',unsure:'Not sure — just give me the weights',squat:'Squat working weight',press:'Press',
+    male:'Male',female:'Female',unsure:'Not sure — just give me the weights',custom:'Custom',squat:'Squat working weight',press:'Press',
+    ratio:'{lift} ratio (%)',resetRatios:'Reset Ratios',invalidRatio:'Enter a valid percentage greater than zero.',
     invalid:'Enter a valid weight greater than zero.',
     guidance:'Strength balance guidance only. Your training programme and working weights remain unchanged.'
   },

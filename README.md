@@ -1,17 +1,28 @@
 # BVOM Strength
 
-## v3.0.4 repair candidate — monkey audit
+## v3.2.4 maintenance candidate
 
-Repairs A01–A07 from the independent v3.0.3 audit, fixing unchanged set saves,
-legacy cloud races, recorded-weight precision, input validation and Japanese
-balance guidance. Fixes forward from the owner-confirmed production commit
-`6c51e612cd5e6aa532766e5ce80f2d226eb950c0`. Dedicated repair branch only;
-no merge, deployment or production data/schema change is authorized.
+Custom Training now presents Workout Saved, any new personal best and any
+backup reminder in order. The five existing workflows cover the calculator,
+workout replay, backup portability, recovery, isolated cloud and packaging.
 
-Cloud production rollout is **HOLD** pending approval of the old-client write
-cutover and isolated hosted/physical PWA acceptance. See the [cloud rollout
-sequence](docs/v3.0.4-cloud-rollout.md) and [reproduction tests](tests/monkey-v304/README.md).
-The test packager never points the review ZIP at production Supabase.
+### Release record · 11 December 2026
+
+- **v3.2.2** — [#100](https://github.com/bvomstrength-cloud/bvom-strength/pull/100)
+  merged as `c53474e`. The owner confirmed deployment. Hosted parity and the tag
+  were deferred. The latest verified release tag is v3.2.1 at `75832e4`.
+- **v3.2.3** — [#101](https://github.com/bvomstrength-cloud/bvom-strength/pull/101)
+  is a draft at `f0fb496`. This candidate includes that source. Hosted deployment
+  and parity remain unverified. There is no v3.2.3 tag.
+- **v3.2.4** — Prepared for owner review. See the [release notes](docs/v3.2.4-maintenance.md)
+  and [replay instructions](tests/monkey-v304/README.md).
+
+### Historical release notes
+
+The entries below refer to their original development dates. The v3.0.4
+repairs entered main through the later release chain. The proposed legacy
+cloud migration was withdrawn. Historical drafts #71 and #85 retain review
+evidence.
 
 ## v3.0.3 development candidate — working weight display
 
